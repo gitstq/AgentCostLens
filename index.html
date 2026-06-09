@@ -1,0 +1,3042 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentCostLens - AI Agent成本可视化与智能优化仪表盘</title>
+    <style>
+        /* ============================================
+           CSS变量 - 主题管理
+           ============================================ */
+        :root {
+            /* 亮色主题 */
+            --bg-primary: #f0f2f5;
+            --bg-secondary: #ffffff;
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --bg-glass: rgba(255, 255, 255, 0.6);
+            --bg-input: #f5f7fa;
+            --bg-hover: rgba(0, 0, 0, 0.04);
+            --text-primary: #1a1a2e;
+            --text-secondary: #4a4a6a;
+            --text-muted: #8888a8;
+            --border-color: rgba(0, 0, 0, 0.08);
+            --border-light: rgba(0, 0, 0, 0.04);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+            --accent-blue: #4361ee;
+            --accent-blue-light: #4895ef;
+            --accent-green: #2ec4b6;
+            --accent-orange: #ff6b35;
+            --accent-red: #e63946;
+            --accent-purple: #7b2ff7;
+            --accent-cyan: #00b4d8;
+            --accent-yellow: #ffd166;
+            --gradient-primary: linear-gradient(135deg, #4361ee, #7b2ff7);
+            --gradient-success: linear-gradient(135deg, #2ec4b6, #00b4d8);
+            --gradient-warning: linear-gradient(135deg, #ff6b35, #ffd166);
+            --gradient-danger: linear-gradient(135deg, #e63946, #ff6b35);
+            --gradient-card: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+            --scrollbar-track: #f0f0f0;
+            --scrollbar-thumb: #c0c0c0;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0a0a1a;
+            --bg-secondary: #12122a;
+            --bg-card: rgba(18, 18, 42, 0.85);
+            --bg-glass: rgba(18, 18, 42, 0.6);
+            --bg-input: #1a1a3a;
+            --bg-hover: rgba(255, 255, 255, 0.06);
+            --text-primary: #e8e8f0;
+            --text-secondary: #a0a0c0;
+            --text-muted: #6060a0;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-light: rgba(255, 255, 255, 0.04);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --gradient-card: linear-gradient(135deg, rgba(18,18,42,0.9), rgba(18,18,42,0.7));
+            --scrollbar-track: #1a1a2e;
+            --scrollbar-thumb: #3a3a5e;
+        }
+
+        /* ============================================
+           全局重置与基础样式
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 14px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            transition: background 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--scrollbar-track);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 3px;
+        }
+
+        /* ============================================
+           头部导航
+           ============================================ */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: -2px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* 主题切换按钮 */
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+        .theme-toggle:hover {
+            background: var(--bg-hover);
+            transform: rotate(15deg);
+        }
+
+        /* ============================================
+           主体布局
+           ============================================ */
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 统计概览卡片行 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 16px 16px 0 0;
+        }
+        .stat-card:nth-child(1)::before { background: var(--gradient-primary); }
+        .stat-card:nth-child(2)::before { background: var(--gradient-success); }
+        .stat-card:nth-child(3)::before { background: var(--gradient-warning); }
+        .stat-card:nth-child(4)::before { background: var(--gradient-danger); }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+        .stat-card:nth-child(1) .stat-value { color: var(--accent-blue); }
+        .stat-card:nth-child(2) .stat-value { color: var(--accent-green); }
+        .stat-card:nth-child(3) .stat-value { color: var(--accent-orange); }
+        .stat-card:nth-child(4) .stat-value { color: var(--accent-red); }
+
+        .stat-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* 预算进度条 */
+        .budget-bar-container {
+            margin-top: 12px;
+        }
+        .budget-bar-bg {
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .budget-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.6s ease;
+            background: var(--gradient-primary);
+        }
+        .budget-bar-fill.warning { background: var(--gradient-warning); }
+        .budget-bar-fill.danger { background: var(--gradient-danger); }
+
+        /* ============================================
+           选项卡导航
+           ============================================ */
+        .tabs-container {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 4px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tab-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .tab-btn.active {
+            background: var(--gradient-primary);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
+        }
+
+        /* ============================================
+           面板/卡片通用样式
+           ============================================ */
+        .panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        .panel:hover {
+            box-shadow: var(--shadow-sm);
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-title .icon {
+            font-size: 20px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* ============================================
+           表单元素
+           ============================================ */
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 13px;
+            transition: all 0.3s ease;
+            outline: none;
+            font-family: inherit;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+        }
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238888a8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(67, 97, 238, 0.4);
+        }
+        .btn-success {
+            background: var(--gradient-success);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(46, 196, 182, 0.3);
+        }
+        .btn-warning {
+            background: var(--gradient-warning);
+            color: #fff;
+        }
+        .btn-danger {
+            background: var(--gradient-danger);
+            color: #fff;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+        .btn-outline:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ============================================
+           Canvas图表容器
+           ============================================ */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            margin: 10px 0;
+        }
+        .chart-container canvas {
+            width: 100% !important;
+            border-radius: 10px;
+        }
+        .chart-legend {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .chart-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* ============================================
+           对话模拟区域
+           ============================================ */
+        .chat-simulator {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .chat-messages {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 12px;
+            background: var(--bg-input);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+        .chat-msg {
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            max-width: 80%;
+            animation: msgIn 0.3s ease;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chat-msg.user {
+            background: var(--gradient-primary);
+            color: #fff;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+        .chat-msg.assistant {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+        .chat-msg .token-info {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+        }
+        .chat-input-row .form-input {
+            flex: 1;
+        }
+
+        /* ============================================
+           数据表格
+           ============================================ */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .data-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .data-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-primary);
+        }
+        .data-table tr:hover td {
+            background: var(--bg-hover);
+        }
+        .data-table .cost {
+            font-weight: 700;
+            color: var(--accent-orange);
+        }
+
+        /* ============================================
+           优化建议卡片
+           ============================================ */
+        .suggestion-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+        .suggestion-card:hover {
+            border-color: var(--accent-blue);
+            box-shadow: var(--shadow-sm);
+        }
+        .suggestion-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .suggestion-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .suggestion-icon.high { background: rgba(230, 57, 70, 0.15); }
+        .suggestion-icon.medium { background: rgba(255, 107, 53, 0.15); }
+        .suggestion-icon.low { background: rgba(46, 196, 182, 0.15); }
+        .suggestion-title {
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .suggestion-priority {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .priority-high { background: rgba(230, 57, 70, 0.15); color: var(--accent-red); }
+        .priority-medium { background: rgba(255, 107, 53, 0.15); color: var(--accent-orange); }
+        .priority-low { background: rgba(46, 196, 182, 0.15); color: var(--accent-green); }
+        .suggestion-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .suggestion-saving {
+            margin-top: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        /* ============================================
+           模型对比面板
+           ============================================ */
+        .model-compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .model-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .model-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        .model-card.selected {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.2);
+        }
+        .model-name {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .model-price {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+        .model-price-unit {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .model-metrics {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .model-metrics div {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        /* ============================================
+           预算管理
+           ============================================ */
+        .budget-settings {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .budget-display {
+            text-align: center;
+            padding: 20px;
+        }
+        .budget-amount {
+            font-size: 36px;
+            font-weight: 800;
+        }
+        .budget-amount.over { color: var(--accent-red); }
+        .budget-amount.warning { color: var(--accent-orange); }
+        .budget-amount.ok { color: var(--accent-green); }
+        .budget-period {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* ============================================
+           标签页内容隐藏
+           ============================================ */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ============================================
+           Toast通知
+           ============================================ */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            font-size: 13px;
+            animation: toastIn 0.3s ease;
+            max-width: 320px;
+        }
+        .toast.success { border-left: 3px solid var(--accent-green); }
+        .toast.error { border-left: 3px solid var(--accent-red); }
+        .toast.info { border-left: 3px solid var(--accent-blue); }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ============================================
+           空状态
+           ============================================ */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        /* ============================================
+           流动粒子背景
+           ============================================ */
+        .bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.3;
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============================================
+           响应式设计
+           ============================================ */
+        @media (max-width: 1200px) {
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .header {
+                padding: 0 12px;
+            }
+            .main-container {
+                padding: 12px;
+            }
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .budget-settings {
+                grid-template-columns: 1fr;
+            }
+            .tabs-container {
+                gap: 2px;
+                padding: 3px;
+            }
+            .tab-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+            .stat-value {
+                font-size: 22px;
+            }
+            .chat-msg {
+                max-width: 90%;
+            }
+        }
+
+        /* ============================================
+           动画效果
+           ============================================ */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .pulse {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        /* 模型定价配置表格 */
+        .pricing-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .pricing-table th, .pricing-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 13px;
+            text-align: left;
+        }
+        .pricing-table th {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .pricing-table input {
+            width: 80px;
+            padding: 6px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 12px;
+            outline: none;
+        }
+        .pricing-table input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        /* 会话历史列表 */
+        .session-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .session-item:hover {
+            border-color: var(--accent-blue);
+            box-shadow: var(--shadow-sm);
+        }
+        .session-info h4 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .session-info p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .session-cost {
+            text-align: right;
+        }
+        .session-cost .amount {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-orange);
+        }
+        .session-cost .tokens {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* 预测区域 */
+        .prediction-box {
+            background: var(--bg-input);
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .prediction-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--accent-purple);
+        }
+        .prediction-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景粒子Canvas -->
+    <canvas class="bg-particles" id="bgCanvas"></canvas>
+
+    <!-- Toast通知容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- 头部导航 -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">A</div>
+            <div>
+                <div class="header-title">AgentCostLens</div>
+                <div class="header-subtitle">AI Agent Token成本可视化与智能优化仪表盘</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" id="themeToggle" title="切换主题">&#9790;</button>
+        </div>
+    </header>
+
+    <!-- 主体内容 -->
+    <main class="main-container">
+        <!-- 统计概览 -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">今日Token消耗</div>
+                <div class="stat-value" id="statTokens">0</div>
+                <div class="stat-sub"><span class="live-dot"></span> 实时更新</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">今日总成本</div>
+                <div class="stat-value" id="statCost">$0.00</div>
+                <div class="stat-sub" id="statCostSub">较昨日 -</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">会话数量</div>
+                <div class="stat-value" id="statSessions">0</div>
+                <div class="stat-sub">累计会话数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">预算使用</div>
+                <div class="stat-value" id="statBudget">0%</div>
+                <div class="budget-bar-container">
+                    <div class="budget-bar-bg">
+                        <div class="budget-bar-fill" id="budgetBarFill" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 选项卡导航 -->
+        <div class="tabs-container">
+            <button class="tab-btn active" data-tab="realtime">&#128200; 实时Token流</button>
+            <button class="tab-btn" data-tab="calculator">&#128176; 成本计算器</button>
+            <button class="tab-btn" data-tab="sessions">&#128203; 会话追踪</button>
+            <button class="tab-btn" data-tab="prediction">&#128202; 成本预测</button>
+            <button class="tab-btn" data-tab="optimize">&#128161; 优化建议</button>
+            <button class="tab-btn" data-tab="compare">&#128250; 模型对比</button>
+            <button class="tab-btn" data-tab="budget">&#128179; 预算管理</button>
+            <button class="tab-btn" data-tab="export">&#128190; 数据导出</button>
+        </div>
+
+        <!-- ==================== Tab 1: 实时Token流 ==================== -->
+        <div class="tab-content active" id="tab-realtime">
+            <div class="grid-2">
+                <!-- 左侧：对话模拟 -->
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128172;</span> 对话模拟器</div>
+                    <div class="chat-simulator">
+                        <div class="form-group">
+                            <label class="form-label">选择模型</label>
+                            <select class="form-select" id="simModel">
+                                <option value="gpt-4o">GPT-4o</option>
+                                <option value="gpt-4o-mini">GPT-4o-mini</option>
+                                <option value="claude-3.5-sonnet">Claude-3.5-Sonnet</option>
+                                <option value="claude-3-haiku">Claude-3-Haiku</option>
+                                <option value="glm-5.1">GLM-5.1</option>
+                                <option value="deepseek-v3">DeepSeek-V3</option>
+                                <option value="qwen-max">Qwen-Max</option>
+                            </select>
+                        </div>
+                        <div class="chat-messages" id="chatMessages">
+                            <div class="empty-state">
+                                <div class="icon">&#128172;</div>
+                                <p>输入消息开始模拟对话，观察Token实时消耗</p>
+                            </div>
+                        </div>
+                        <div class="chat-input-row">
+                            <input type="text" class="form-input" id="chatInput" placeholder="输入消息模拟对话..." />
+                            <button class="btn btn-primary" id="chatSendBtn">&#9654; 发送</button>
+                        </div>
+                        <div class="btn-group" style="margin-top: 8px;">
+                            <button class="btn btn-outline btn-sm" id="simQuick1">快速测试：简单问答</button>
+                            <button class="btn btn-outline btn-sm" id="simQuick2">快速测试：长文本分析</button>
+                            <button class="btn btn-outline btn-sm" id="simQuick3">快速测试：多轮对话</button>
+                            <button class="btn btn-danger btn-sm" id="simClear">清空对话</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：实时图表 -->
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128200;</span> Token消耗实时图表</div>
+                    <div class="chart-container">
+                        <canvas id="realtimeChart" height="300"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#4361ee"></div> 输入Token</div>
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#2ec4b6"></div> 输出Token</div>
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#ffd166"></div> 缓存Token</div>
+                    </div>
+                    <div style="margin-top: 16px;">
+                        <div class="panel-title" style="font-size:14px;"><span class="icon">&#128202;</span> 累计成本曲线</div>
+                        <div class="chart-container">
+                            <canvas id="costCurveChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== Tab 2: 成本计算器 ==================== -->
+        <div class="tab-content" id="tab-calculator">
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#127891;</span> 模型定价配置</div>
+                    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">配置各模型的Token单价（美元/百万Token），数据会自动保存</p>
+                    <div style="overflow-x:auto;">
+                        <table class="pricing-table" id="pricingTable">
+                            <thead>
+                                <tr>
+                                    <th>模型</th>
+                                    <th>输入价格</th>
+                                    <th>输出价格</th>
+                                    <th>缓存价格</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pricingTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="btn-group" style="margin-top:12px;">
+                        <button class="btn btn-primary btn-sm" id="savePricingBtn">&#128190; 保存配置</button>
+                        <button class="btn btn-outline btn-sm" id="resetPricingBtn">&#128260; 恢复默认</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128176;</span> 快速成本计算</div>
+                    <div class="form-group">
+                        <label class="form-label">选择模型</label>
+                        <select class="form-select" id="calcModel"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">输入Token数</label>
+                        <input type="number" class="form-input" id="calcInputTokens" value="1000" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">输出Token数</label>
+                        <input type="number" class="form-input" id="calcOutputTokens" value="500" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">缓存命中Token数</label>
+                        <input type="number" class="form-input" id="calcCacheTokens" value="200" min="0">
+                    </div>
+                    <button class="btn btn-primary" id="calcBtn">&#128176; 计算成本</button>
+                    <div id="calcResult" style="margin-top:16px;display:none;">
+                        <div style="background:var(--bg-input);border-radius:12px;padding:20px;border:1px solid var(--border-color);">
+                            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">预估成本</div>
+                            <div style="font-size:32px;font-weight:800;color:var(--accent-orange);" id="calcResultCost">$0.00</div>
+                            <div style="margin-top:12px;font-size:13px;color:var(--text-secondary);" id="calcResultBreakdown"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== Tab 3: 会话追踪 ==================== -->
+        <div class="tab-content" id="tab-sessions">
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128203;</span> 会话历史</div>
+                    <div id="sessionList">
+                        <div class="empty-state">
+                            <div class="icon">&#128203;</div>
+                            <p>暂无会话记录，开始模拟对话以生成数据</p>
+                        </div>
+                    </div>
+                    <div class="btn-group" style="margin-top:12px;">
+                        <button class="btn btn-danger btn-sm" id="clearSessionsBtn">&#128465; 清空所有会话</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128202;</span> 会话成本对比图</div>
+                    <div class="chart-container">
+                        <canvas id="sessionCompareChart" height="350"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== Tab 4: 成本预测 ==================== -->
+        <div class="tab-content" id="tab-prediction">
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128202;</span> 成本趋势预测</div>
+                    <div class="chart-container">
+                        <canvas id="predictionChart" height="350"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#4361ee"></div> 历史数据</div>
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#ff6b35"></div> 预测趋势</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="panel">
+                        <div class="panel-title"><span class="icon">&#128176;</span> 预测结果</div>
+                        <div class="grid-3" style="margin-bottom:16px;">
+                            <div class="prediction-box">
+                                <div class="prediction-value" id="predNextHour">-</div>
+                                <div class="prediction-label">预计下一小时成本</div>
+                            </div>
+                            <div class="prediction-box">
+                                <div class="prediction-value" id="predNextDay">-</div>
+                                <div class="prediction-label">预计明日成本</div>
+                            </div>
+                            <div class="prediction-box">
+                                <div class="prediction-value" id="predNextWeek">-</div>
+                                <div class="prediction-label">预计下周成本</div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">预测方法</label>
+                            <select class="form-select" id="predMethod">
+                                <option value="linear">线性回归</option>
+                                <option value="average">移动平均</option>
+                                <option value="exponential">指数平滑</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" id="runPredBtn">&#128202; 运行预测</button>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-title"><span class="icon">&#128200;</span> 每日成本分布</div>
+                        <div class="chart-container">
+                            <canvas id="dailyDistChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== Tab 5: 优化建议 ==================== -->
+        <div class="tab-content" id="tab-optimize">
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128161;</span> 智能优化建议</div>
+                    <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">基于当前Token使用模式自动分析，给出可执行的优化方案</p>
+                    <div id="suggestionsList">
+                        <div class="empty-state">
+                            <div class="icon">&#128161;</div>
+                            <p>需要至少一次会话数据才能生成优化建议</p>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="genSugBtn" style="margin-top:12px;">&#128161; 重新生成建议</button>
+                </div>
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128200;</span> Token使用分布</div>
+                    <div class="chart-container">
+                        <canvas id="tokenDistChart" height="300"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#4361ee"></div> 输入Token</div>
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#2ec4b6"></div> 输出Token</div>
+                        <div class="chart-legend-item"><div class="legend-dot" style="background:#ffd166"></div> 缓存Token</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== Tab 6: 模型对比 ==================== -->
+        <div class="tab-content" id="tab-compare">
+            <div class="panel">
+                <div class="panel-title"><span class="icon">&#128250;</span> 多模型成本对比</div>
+                <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">同一Prompt在不同模型下的成本、速度、质量综合对比</p>
+                <div class="form-group">
+                    <label class="form-label">测试Prompt（用于估算Token数）</label>
+                    <textarea class="form-textarea" id="comparePrompt" placeholder="输入测试Prompt，系统将根据字符数估算Token数...">请帮我分析以下数据并给出详细报告：用户行为日志显示在过去一周内，系统响应时间从平均200ms上升到了800ms，同时CPU使用率从30%上升到了85%。请分析可能的原因并给出解决方案。</textarea>
+                </div>
+                <button class="btn btn-primary" id="runCompareBtn">&#128250; 运行对比分析</button>
+            </div>
+            <div class="model-compare-grid" id="modelCompareGrid"></div>
+            <div class="panel" style="margin-top:20px;">
+                <div class="panel-title"><span class="icon">&#128202;</span> 成本对比图表</div>
+                <div class="chart-container">
+                    <canvas id="modelCompareChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== Tab 7: 预算管理 ==================== -->
+        <div class="tab-content" id="tab-budget">
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128179;</span> 预算设置</div>
+                    <div class="budget-settings">
+                        <div class="form-group">
+                            <label class="form-label">每日预算上限（美元）</label>
+                            <input type="number" class="form-input" id="dailyBudget" value="10" min="0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">每月预算上限（美元）</label>
+                            <input type="number" class="form-input" id="monthlyBudget" value="100" min="0" step="1">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="saveBudgetBtn">&#128190; 保存预算设置</button>
+                    <div style="margin-top:20px;">
+                        <div class="panel-title" style="font-size:14px;"><span class="icon">&#128202;</span> 预算消耗趋势</div>
+                        <div class="chart-container">
+                            <canvas id="budgetChart" height="250"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="panel">
+                        <div class="panel-title"><span class="icon">&#128176;</span> 每日预算</div>
+                        <div class="budget-display">
+                            <div class="budget-amount ok" id="dailyBudgetDisplay">$0.00 / $10.00</div>
+                            <div class="budget-period">今日已使用</div>
+                        </div>
+                        <div class="budget-bar-container" style="margin-top:12px;">
+                            <div class="budget-bar-bg" style="height:10px;">
+                                <div class="budget-bar-fill" id="dailyBudgetBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-title"><span class="icon">&#128197;</span> 每月预算</div>
+                        <div class="budget-display">
+                            <div class="budget-amount ok" id="monthlyBudgetDisplay">$0.00 / $100.00</div>
+                            <div class="budget-period">本月已使用</div>
+                        </div>
+                        <div class="budget-bar-container" style="margin-top:12px;">
+                            <div class="budget-bar-bg" style="height:10px;">
+                                <div class="budget-bar-fill" id="monthlyBudgetBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-title"><span class="icon">&#128203;</span> 预算告警记录</div>
+                        <div id="budgetAlerts">
+                            <div class="empty-state">
+                                <div class="icon">&#128203;</div>
+                                <p>暂无告警记录</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== Tab 8: 数据导出 ==================== -->
+        <div class="tab-content" id="tab-export">
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128190;</span> 导出数据</div>
+                    <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">选择要导出的数据类型和格式</p>
+                    <div class="form-group">
+                        <label class="form-label">导出类型</label>
+                        <select class="form-select" id="exportType">
+                            <option value="sessions">会话记录</option>
+                            <option value="daily">每日汇总</option>
+                            <option value="all">全部数据</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">导出格式</label>
+                        <select class="form-select" id="exportFormat">
+                            <option value="csv">CSV</option>
+                            <option value="json">JSON</option>
+                        </select>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="exportBtn">&#128190; 导出数据</button>
+                        <button class="btn btn-outline" id="exportPreviewBtn">&#128065; 预览数据</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-title"><span class="icon">&#128065;</span> 数据预览</div>
+                    <div id="exportPreview" style="max-height:400px;overflow:auto;">
+                        <div class="empty-state">
+                            <div class="icon">&#128065;</div>
+                            <p>点击"预览数据"查看导出内容</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    /* ============================================
+       AgentCostLens - 主应用逻辑
+       ============================================ */
+
+    // ============================================
+    // 全局状态管理
+    // ============================================
+    const AppState = {
+        // 当前主题
+        theme: 'dark',
+
+        // 模型定价配置（美元/百万Token）
+        pricing: {
+            'gpt-4o':           { input: 2.50, output: 10.00, cache: 1.25 },
+            'gpt-4o-mini':      { input: 0.15, output: 0.60, cache: 0.075 },
+            'claude-3.5-sonnet': { input: 3.00, output: 15.00, cache: 0.30 },
+            'claude-3-haiku':   { input: 0.25, output: 1.25, cache: 0.08 },
+            'glm-5.1':          { input: 0.50, output: 2.00, cache: 0.10 },
+            'deepseek-v3':      { input: 0.27, output: 1.10, cache: 0.07 },
+            'qwen-max':         { input: 1.60, output: 6.40, cache: 0.40 }
+        },
+
+        // 模型元信息（用于对比面板）
+        modelMeta: {
+            'gpt-4o':           { name: 'GPT-4o',           provider: 'OpenAI',     speed: 85, quality: 95, context: '128K' },
+            'gpt-4o-mini':      { name: 'GPT-4o-mini',      provider: 'OpenAI',     speed: 95, quality: 80, context: '128K' },
+            'claude-3.5-sonnet': { name: 'Claude-3.5-Sonnet', provider: 'Anthropic', speed: 80, quality: 97, context: '200K' },
+            'claude-3-haiku':   { name: 'Claude-3-Haiku',   provider: 'Anthropic',  speed: 98, quality: 78, context: '200K' },
+            'glm-5.1':          { name: 'GLM-5.1',          provider: 'Zhipu AI',   speed: 82, quality: 88, context: '128K' },
+            'deepseek-v3':      { name: 'DeepSeek-V3',     provider: 'DeepSeek',   speed: 90, quality: 90, context: '128K' },
+            'qwen-max':         { name: 'Qwen-Max',         provider: 'Alibaba',    speed: 83, quality: 91, context: '128K' }
+        },
+
+        // 当前会话数据
+        currentSession: {
+            id: null,
+            model: 'gpt-4o',
+            messages: [],
+            totalInputTokens: 0,
+            totalOutputTokens: 0,
+            totalCacheTokens: 0,
+            totalCost: 0,
+            startTime: null
+        },
+
+        // 历史会话
+        sessions: [],
+
+        // 实时图表数据点
+        realtimeData: {
+            labels: [],
+            inputTokens: [],
+            outputTokens: [],
+            cacheTokens: [],
+            costCurve: []
+        },
+
+        // 每日成本记录
+        dailyCosts: [],
+
+        // 预算设置
+        budget: {
+            daily: 10,
+            monthly: 100
+        },
+
+        // 预算告警
+        budgetAlerts: []
+    };
+
+    // ============================================
+    // 工具函数
+    // ============================================
+
+    /**
+     * 显示Toast通知
+     */
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(40px)';
+            toast.style.transition = 'all 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    /**
+     * 格式化数字（千分位）
+     */
+    function formatNumber(num) {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    /**
+     * 格式化成本
+     */
+    function formatCost(cost) {
+        return '$' + cost.toFixed(4);
+    }
+
+    /**
+     * 估算文本Token数（粗略估算：中文约1.5字符/Token，英文约4字符/Token）
+     */
+    function estimateTokens(text) {
+        if (!text) return 0;
+        let chinese = 0, english = 0;
+        for (const ch of text) {
+            if (/[\u4e00-\u9fff]/.test(ch)) {
+                chinese++;
+            } else {
+                english++;
+            }
+        }
+        return Math.ceil(chinese / 1.5 + english / 4);
+    }
+
+    /**
+     * 计算单次API调用成本
+     */
+    function calculateCost(model, inputTokens, outputTokens, cacheTokens) {
+        const pricing = AppState.pricing[model];
+        if (!pricing) return 0;
+        const inputCost = (inputTokens / 1000000) * pricing.input;
+        const outputCost = (outputTokens / 1000000) * pricing.output;
+        const cacheCost = (cacheTokens / 1000000) * pricing.cache;
+        return inputCost + outputCost + cacheCost;
+    }
+
+    /**
+     * 生成唯一ID
+     */
+    function genId() {
+        return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+    }
+
+    /**
+     * 获取今天的日期字符串
+     */
+    function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    /**
+     * 获取当前时间字符串
+     */
+    function getTimeStr() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+    }
+
+    // ============================================
+    // 数据持久化（localStorage）
+    // ============================================
+    const StorageKeys = {
+        PRICING: 'acl_pricing',
+        SESSIONS: 'acl_sessions',
+        DAILY_COSTS: 'acl_daily_costs',
+        BUDGET: 'acl_budget',
+        ALERTS: 'acl_alerts',
+        THEME: 'acl_theme'
+    };
+
+    function saveData(key, data) {
+        try {
+            localStorage.setItem(key, JSON.stringify(data));
+        } catch(e) {
+            console.warn('localStorage保存失败:', e);
+        }
+    }
+
+    function loadData(key, defaultVal) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : defaultVal;
+        } catch(e) {
+            return defaultVal;
+        }
+    }
+
+    function loadAllData() {
+        AppState.pricing = loadData(StorageKeys.PRICING, AppState.pricing);
+        AppState.sessions = loadData(StorageKeys.SESSIONS, []);
+        AppState.dailyCosts = loadData(StorageKeys.DAILY_COSTS, []);
+        AppState.budget = loadData(StorageKeys.BUDGET, AppState.budget);
+        AppState.budgetAlerts = loadData(StorageKeys.ALERTS, []);
+        AppState.theme = loadData(StorageKeys.THEME, 'dark');
+    }
+
+    function savePricing() { saveData(StorageKeys.PRICING, AppState.pricing); }
+    function saveSessions() { saveData(StorageKeys.SESSIONS, AppState.sessions); }
+    function saveDailyCosts() { saveData(StorageKeys.DAILY_COSTS, AppState.dailyCosts); }
+    function saveBudget() { saveData(StorageKeys.BUDGET, AppState.budget); }
+    function saveAlerts() { saveData(StorageKeys.ALERTS, AppState.budgetAlerts); }
+    function saveTheme() { saveData(StorageKeys.THEME, AppState.theme); }
+
+    // ============================================
+    // 主题切换
+    // ============================================
+    function initTheme() {
+        document.documentElement.setAttribute('data-theme', AppState.theme);
+        const btn = document.getElementById('themeToggle');
+        btn.innerHTML = AppState.theme === 'dark' ? '&#9788;' : '&#9790;';
+    }
+
+    function toggleTheme() {
+        AppState.theme = AppState.theme === 'dark' ? 'light' : 'dark';
+        initTheme();
+        saveTheme();
+        // 重绘所有图表
+        redrawAllCharts();
+    }
+
+    // ============================================
+    // 选项卡切换
+    // ============================================
+    function initTabs() {
+        const btns = document.querySelectorAll('.tab-btn');
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                btns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                const target = document.getElementById('tab-' + btn.dataset.tab);
+                if (target) target.classList.add('active');
+                // 切换到对应Tab时刷新图表
+                onTabSwitch(btn.dataset.tab);
+            });
+        });
+    }
+
+    function onTabSwitch(tabId) {
+        switch(tabId) {
+            case 'realtime':
+                drawRealtimeChart();
+                drawCostCurveChart();
+                break;
+            case 'sessions':
+                renderSessionList();
+                drawSessionCompareChart();
+                break;
+            case 'prediction':
+                drawPredictionChart();
+                drawDailyDistChart();
+                break;
+            case 'optimize':
+                drawTokenDistChart();
+                break;
+            case 'compare':
+                drawModelCompareChart();
+                break;
+            case 'budget':
+                drawBudgetChart();
+                updateBudgetDisplay();
+                break;
+        }
+    }
+
+    // ============================================
+    // Canvas图表绘制工具
+    // ============================================
+    const ChartColors = {
+        blue: '#4361ee',
+        green: '#2ec4b6',
+        orange: '#ff6b35',
+        red: '#e63946',
+        purple: '#7b2ff7',
+        cyan: '#00b4d8',
+        yellow: '#ffd166',
+        text: () => getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim(),
+        textMuted: () => getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim(),
+        border: () => getComputedStyle(document.documentElement).getPropertyValue('--border-color').trim(),
+        bgInput: () => getComputedStyle(document.documentElement).getPropertyValue('--bg-input').trim(),
+        bgCard: () => getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim()
+    };
+
+    /**
+     * 获取Canvas的DPI适配尺寸
+     */
+    function setupCanvas(canvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        return { ctx, width: rect.width, height: rect.height };
+    }
+
+    /**
+     * 绘制折线图
+     */
+    function drawLineChart(canvasId, datasets, options = {}) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const { ctx, width, height } = setupCanvas(canvas);
+        const padding = options.padding || { top: 20, right: 20, bottom: 40, left: 60 };
+        const chartW = width - padding.left - padding.right;
+        const chartH = height - padding.top - padding.bottom;
+
+        // 清空
+        ctx.clearRect(0, 0, width, height);
+
+        if (!datasets || datasets.length === 0 || !datasets[0].data || datasets[0].data.length === 0) {
+            ctx.fillStyle = ChartColors.textMuted();
+            ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('暂无数据', width / 2, height / 2);
+            return;
+        }
+
+        // 计算数据范围
+        let allValues = [];
+        datasets.forEach(ds => {
+            if (ds.data) allValues = allValues.concat(ds.data);
+        });
+        const maxVal = options.maxVal || Math.max(...allValues, 1);
+        const minVal = options.minVal !== undefined ? options.minVal : 0;
+
+        // 绘制网格线
+        ctx.strokeStyle = ChartColors.border();
+        ctx.lineWidth = 0.5;
+        const gridLines = 5;
+        for (let i = 0; i <= gridLines; i++) {
+            const y = padding.top + (chartH / gridLines) * i;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(padding.left + chartW, y);
+            ctx.stroke();
+
+            // Y轴标签
+            const val = maxVal - ((maxVal - minVal) / gridLines) * i;
+            ctx.fillStyle = ChartColors.textMuted();
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(val >= 1000 ? (val/1000).toFixed(1) + 'K' : val.toFixed(val < 1 ? 4 : 1), padding.left - 8, y + 4);
+        }
+
+        // X轴标签
+        const labels = datasets[0].labels || [];
+        const step = Math.max(1, Math.floor(labels.length / 8));
+        ctx.fillStyle = ChartColors.textMuted();
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        for (let i = 0; i < labels.length; i += step) {
+            const x = padding.left + (chartW / Math.max(labels.length - 1, 1)) * i;
+            ctx.fillText(labels[i], x, height - padding.bottom + 20);
+        }
+
+        // 绘制数据线
+        datasets.forEach(ds => {
+            if (!ds.data || ds.data.length === 0) return;
+            ctx.strokeStyle = ds.color || ChartColors.blue;
+            ctx.lineWidth = ds.lineWidth || 2;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // 填充区域
+            if (ds.fill) {
+                ctx.beginPath();
+                for (let i = 0; i < ds.data.length; i++) {
+                    const x = padding.left + (chartW / Math.max(ds.data.length - 1, 1)) * i;
+                    const y = padding.top + chartH - ((ds.data[i] - minVal) / (maxVal - minVal)) * chartH;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.lineTo(padding.left + chartW, padding.top + chartH);
+                ctx.lineTo(padding.left, padding.top + chartH);
+                ctx.closePath();
+                const grad = ctx.createLinearGradient(0, padding.top, 0, padding.top + chartH);
+                grad.addColorStop(0, ds.color + '40');
+                grad.addColorStop(1, ds.color + '05');
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+
+            // 线条
+            ctx.beginPath();
+            for (let i = 0; i < ds.data.length; i++) {
+                const x = padding.left + (chartW / Math.max(ds.data.length - 1, 1)) * i;
+                const y = padding.top + chartH - ((ds.data[i] - minVal) / (maxVal - minVal)) * chartH;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // 数据点
+            if (ds.showDots !== false) {
+                ds.data.forEach((val, i) => {
+                    const x = padding.left + (chartW / Math.max(ds.data.length - 1, 1)) * i;
+                    const y = padding.top + chartH - ((val - minVal) / (maxVal - minVal)) * chartH;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = ds.color || ChartColors.blue;
+                    ctx.fill();
+                    ctx.strokeStyle = ChartColors.bgCard();
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                });
+            }
+        });
+    }
+
+    /**
+     * 绘制柱状图
+     */
+    function drawBarChart(canvasId, datasets, options = {}) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const { ctx, width, height } = setupCanvas(canvas);
+        const padding = options.padding || { top: 20, right: 20, bottom: 40, left: 60 };
+        const chartW = width - padding.left - padding.right;
+        const chartH = height - padding.top - padding.bottom;
+
+        ctx.clearRect(0, 0, width, height);
+
+        if (!datasets || datasets.length === 0 || !datasets[0].data || datasets[0].data.length === 0) {
+            ctx.fillStyle = ChartColors.textMuted();
+            ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('暂无数据', width / 2, height / 2);
+            return;
+        }
+
+        const labels = datasets[0].labels || [];
+        const numGroups = labels.length;
+        const numBars = datasets.length;
+        const groupWidth = chartW / numGroups;
+        const barWidth = Math.min(groupWidth / (numBars + 1), 40);
+        const barGap = (groupWidth - barWidth * numBars) / (numBars + 1);
+
+        let maxVal = 0;
+        datasets.forEach(ds => {
+            if (ds.data) maxVal = Math.max(maxVal, ...ds.data);
+        });
+        maxVal = Math.max(maxVal, 1);
+
+        // 网格线
+        ctx.strokeStyle = ChartColors.border();
+        ctx.lineWidth = 0.5;
+        const gridLines = 5;
+        for (let i = 0; i <= gridLines; i++) {
+            const y = padding.top + (chartH / gridLines) * i;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(padding.left + chartW, y);
+            ctx.stroke();
+
+            const val = maxVal - (maxVal / gridLines) * i;
+            ctx.fillStyle = ChartColors.textMuted();
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(val >= 1000 ? (val/1000).toFixed(1) + 'K' : val.toFixed(val < 1 ? 4 : 1), padding.left - 8, y + 4);
+        }
+
+        // X轴标签
+        ctx.textAlign = 'center';
+        ctx.font = '10px sans-serif';
+        labels.forEach((label, i) => {
+            const x = padding.left + groupWidth * i + groupWidth / 2;
+            ctx.fillStyle = ChartColors.textMuted();
+            ctx.fillText(label, x, height - padding.bottom + 20);
+        });
+
+        // 绘制柱子
+        datasets.forEach((ds, dsIdx) => {
+            ds.data.forEach((val, i) => {
+                const x = padding.left + groupWidth * i + barGap + barWidth * dsIdx;
+                const barH = (val / maxVal) * chartH;
+                const y = padding.top + chartH - barH;
+
+                // 渐变填充
+                const grad = ctx.createLinearGradient(x, y, x, padding.top + chartH);
+                grad.addColorStop(0, ds.color || ChartColors.blue);
+                grad.addColorStop(1, ds.color + '60');
+                ctx.fillStyle = grad;
+
+                // 圆角矩形
+                const r = Math.min(4, barWidth / 4);
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + barWidth - r, y);
+                ctx.quadraticCurveTo(x + barWidth, y, x + barWidth, y + r);
+                ctx.lineTo(x + barWidth, padding.top + chartH);
+                ctx.lineTo(x, padding.top + chartH);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.fill();
+            });
+        });
+    }
+
+    /**
+     * 绘制环形图
+     */
+    function drawDonutChart(canvasId, data, options = {}) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const { ctx, width, height } = setupCanvas(canvas);
+
+        ctx.clearRect(0, 0, width, height);
+
+        const total = data.reduce((s, d) => s + d.value, 0);
+        if (total === 0) {
+            ctx.fillStyle = ChartColors.textMuted();
+            ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('暂无数据', width / 2, height / 2);
+            return;
+        }
+
+        const cx = width / 2;
+        const cy = height / 2;
+        const outerR = Math.max(1, Math.min(width, height) / 2 - 20);
+        const innerR = Math.max(0, outerR * 0.6);
+
+        let startAngle = -Math.PI / 2;
+        data.forEach(d => {
+            const sliceAngle = (d.value / total) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, outerR, startAngle, startAngle + sliceAngle);
+            ctx.arc(cx, cy, innerR, startAngle + sliceAngle, startAngle, true);
+            ctx.closePath();
+            ctx.fillStyle = d.color;
+            ctx.fill();
+
+            // 标签
+            if (d.value / total > 0.05) {
+                const midAngle = startAngle + sliceAngle / 2;
+                const labelR = (outerR + innerR) / 2;
+                const lx = cx + Math.cos(midAngle) * labelR;
+                const ly = cy + Math.sin(midAngle) * labelR;
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(((d.value / total) * 100).toFixed(1) + '%', lx, ly);
+            }
+
+            startAngle += sliceAngle;
+        });
+
+        // 中心文字
+        ctx.fillStyle = ChartColors.text();
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(options.centerText || formatNumber(total), cx, cy - 8);
+        ctx.font = '11px sans-serif';
+        ctx.fillStyle = ChartColors.textMuted();
+        ctx.fillText(options.centerLabel || '总计', cx, cy + 10);
+    }
+
+    // ============================================
+    // 图表绘制函数
+    // ============================================
+
+    /** 实时Token消耗折线图 */
+    function drawRealtimeChart() {
+        const rd = AppState.realtimeData;
+        drawLineChart('realtimeChart', [
+            { labels: rd.labels, data: rd.inputTokens, color: ChartColors.blue, fill: true },
+            { labels: rd.labels, data: rd.outputTokens, color: ChartColors.green, fill: true },
+            { labels: rd.labels, data: rd.cacheTokens, color: ChartColors.yellow, fill: true }
+        ]);
+    }
+
+    /** 累计成本曲线 */
+    function drawCostCurveChart() {
+        const rd = AppState.realtimeData;
+        drawLineChart('costCurveChart', [
+            { labels: rd.labels, data: rd.costCurve, color: ChartColors.orange, fill: true }
+        ], { padding: { top: 10, right: 20, bottom: 30, left: 50 } });
+    }
+
+    /** 会话成本对比柱状图 */
+    function drawSessionCompareChart() {
+        const sessions = AppState.sessions.slice(-10);
+        if (sessions.length === 0) {
+            drawBarChart('sessionCompareChart', []);
+            return;
+        }
+        const labels = sessions.map((s, i) => `会话${i + 1}`);
+        drawBarChart('sessionCompareChart', [
+            { labels, data: sessions.map(s => s.totalInputTokens), color: ChartColors.blue },
+            { labels, data: sessions.map(s => s.totalOutputTokens), color: ChartColors.green },
+            { labels, data: sessions.map(s => s.totalCacheTokens), color: ChartColors.yellow }
+        ]);
+    }
+
+    /** 成本预测图 */
+    function drawPredictionChart() {
+        const daily = AppState.dailyCosts.slice(-14);
+        if (daily.length < 2) {
+            drawLineChart('predictionChart', []);
+            return;
+        }
+        const labels = daily.map(d => d.date.slice(5));
+        const costs = daily.map(d => d.cost);
+        // 简单线性预测3天
+        const n = costs.length;
+        const xMean = (n - 1) / 2;
+        let num = 0, den = 0;
+        costs.forEach((y, x) => { num += (x - xMean) * (y - xMean); den += (x - xMean) * (x - xMean); });
+        const slope = den !== 0 ? num / den : 0;
+        const yMean = costs.reduce((a, b) => a + b, 0) / n;
+        const intercept = yMean - slope * xMean;
+
+        const predLabels = [...labels];
+        const predData = [...costs];
+        for (let i = 0; i < 3; i++) {
+            const nextX = n + i;
+            predLabels.push(`+${i + 1}天`);
+            predData.push(Math.max(0, intercept + slope * nextX));
+        }
+
+        drawLineChart('predictionChart', [
+            { labels: predLabels, data: predData, color: ChartColors.blue, fill: true },
+            {
+                labels: predLabels,
+                data: predData.map((v, i) => i >= n - 1 ? v : null),
+                color: ChartColors.orange,
+                lineWidth: 2,
+                showDots: false,
+                fill: false
+            }
+        ], { minVal: 0 });
+    }
+
+    /** 每日成本分布 */
+    function drawDailyDistChart() {
+        const daily = AppState.dailyCosts.slice(-7);
+        if (daily.length === 0) {
+            drawBarChart('dailyDistChart', []);
+            return;
+        }
+        drawBarChart('dailyDistChart', [
+            { labels: daily.map(d => d.date.slice(5)), data: daily.map(d => d.cost), color: ChartColors.purple }
+        ], { padding: { top: 10, right: 20, bottom: 30, left: 50 } });
+    }
+
+    /** Token使用分布饼图 */
+    function drawTokenDistChart() {
+        const s = AppState.currentSession;
+        drawDonutChart('tokenDistChart', [
+            { value: s.totalInputTokens, color: ChartColors.blue, label: '输入Token' },
+            { value: s.totalOutputTokens, color: ChartColors.green, label: '输出Token' },
+            { value: s.totalCacheTokens, color: ChartColors.yellow, label: '缓存Token' }
+        ], { centerText: formatNumber(s.totalInputTokens + s.totalOutputTokens + s.totalCacheTokens), centerLabel: '总Token' });
+    }
+
+    /** 模型对比柱状图 */
+    function drawModelCompareChart() {
+        const grid = document.getElementById('modelCompareGrid');
+        if (!grid || grid.children.length === 0) {
+            drawBarChart('modelCompareChart', []);
+            return;
+        }
+        const cards = grid.querySelectorAll('.model-card');
+        const models = [];
+        cards.forEach(card => {
+            const cost = parseFloat(card.dataset.cost || '0');
+            const name = card.dataset.model || '';
+            models.push({ name, cost });
+        });
+        if (models.length === 0) return;
+        drawBarChart('modelCompareChart', [
+            { labels: models.map(m => m.name), data: models.map(m => m.cost), color: ChartColors.blue }
+        ], { padding: { top: 20, right: 20, bottom: 60, left: 60 } });
+    }
+
+    /** 预算消耗趋势 */
+    function drawBudgetChart() {
+        const daily = AppState.dailyCosts.slice(-14);
+        if (daily.length === 0) {
+            drawLineChart('budgetChart', []);
+            return;
+        }
+        const labels = daily.map(d => d.date.slice(5));
+        const costs = daily.map(d => d.cost);
+        const budgetLine = daily.map(() => AppState.budget.daily);
+
+        drawLineChart('budgetChart', [
+            { labels, data: costs, color: ChartColors.blue, fill: true },
+            { labels, data: budgetLine, color: ChartColors.red, lineWidth: 2, showDots: false, fill: false }
+        ], { minVal: 0 });
+    }
+
+    /** 重绘所有图表 */
+    function redrawAllCharts() {
+        drawRealtimeChart();
+        drawCostCurveChart();
+        drawSessionCompareChart();
+        drawPredictionChart();
+        drawDailyDistChart();
+        drawTokenDistChart();
+        drawModelCompareChart();
+        drawBudgetChart();
+    }
+
+    // ============================================
+    // 统计概览更新
+    // ============================================
+    function updateStats() {
+        const s = AppState.currentSession;
+        const todayStr = getTodayStr();
+        const todayRecord = AppState.dailyCosts.find(d => d.date === todayStr);
+        const todayCost = todayRecord ? todayRecord.cost : 0;
+        const todayTokens = todayRecord ? todayRecord.tokens : 0;
+
+        document.getElementById('statTokens').textContent = formatNumber(todayTokens + s.totalInputTokens + s.totalOutputTokens + s.totalCacheTokens);
+        document.getElementById('statCost').textContent = formatCost(todayCost + s.totalCost);
+        document.getElementById('statSessions').textContent = AppState.sessions.length + (s.messages.length > 0 ? 1 : 0);
+
+        // 预算百分比
+        const dailyBudget = AppState.budget.daily;
+        const pct = dailyBudget > 0 ? Math.min(((todayCost + s.totalCost) / dailyBudget) * 100, 100) : 0;
+        document.getElementById('statBudget').textContent = pct.toFixed(1) + '%';
+        const fill = document.getElementById('budgetBarFill');
+        fill.style.width = pct + '%';
+        fill.className = 'budget-bar-fill' + (pct > 80 ? ' danger' : pct > 50 ? ' warning' : '');
+
+        // 昨日对比
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+        const yRecord = AppState.dailyCosts.find(d => d.date === yStr);
+        if (yRecord) {
+            const diff = todayCost + s.totalCost - yRecord.cost;
+            const sign = diff >= 0 ? '+' : '';
+            document.getElementById('statCostSub').textContent = `较昨日 ${sign}${formatCost(diff)}`;
+        }
+    }
+
+    // ============================================
+    // 对话模拟器
+    // ============================================
+    const sampleResponses = {
+        simple: [
+            '你好！我是AI助手，有什么可以帮助你的吗？',
+            '这是一个很好的问题。让我来为你解答。',
+            '好的，我明白了。以下是详细的分析结果。'
+        ],
+        long: [
+            '根据您提供的数据，我进行了全面的分析。首先，从系统响应时间的角度来看，从200ms上升至800ms是一个显著的性能退化。这通常由以下几个原因导致：\n\n1. 数据库查询效率下降：可能是由于数据量增长导致索引失效或查询计划变更。\n2. 内存泄漏：长时间运行的应用程序可能出现内存泄漏，导致GC频繁触发。\n3. 外部服务依赖：如果系统依赖外部API，网络延迟或服务降级可能是原因。\n\n建议的解决方案包括：优化数据库索引、进行内存分析、添加缓存层等。'
+        ],
+        multi: [
+            '好的，我来帮您分析这个问题。首先需要了解具体的业务场景和上下文环境。',
+            '根据您的描述，我认为可以从以下几个维度来考虑解决方案：\n1. 技术层面：评估当前架构的瓶颈点\n2. 业务层面：优化业务流程减少不必要的调用\n3. 成本层面：通过缓存和模型选择降低Token消耗',
+            '综合以上分析，我建议采取分步实施策略。第一步先进行性能优化，第二步引入缓存机制，第三步根据实际使用情况调整模型选择。这样可以最大化地降低成本同时保持服务质量。'
+        ]
+    };
+
+    function simulateResponse(userMsg) {
+        const tokens = estimateTokens(userMsg);
+        if (tokens < 30) return sampleResponses.simple[Math.floor(Math.random() * sampleResponses.simple.length)];
+        if (tokens < 100) return sampleResponses.long[0];
+        return sampleResponses.multi[Math.floor(Math.random() * sampleResponses.multi.length)];
+    }
+
+    function addChatMessage(role, text, tokenInfo) {
+        const container = document.getElementById('chatMessages');
+        // 清除空状态
+        const empty = container.querySelector('.empty-state');
+        if (empty) empty.remove();
+
+        const msg = document.createElement('div');
+        msg.className = `chat-msg ${role}`;
+        msg.innerHTML = text.replace(/\n/g, '<br>') +
+            `<div class="token-info">Token: ${formatNumber(tokenInfo.input + tokenInfo.output + tokenInfo.cache)} (入:${formatNumber(tokenInfo.input)} / 出:${formatNumber(tokenInfo.output)} / 缓存:${formatNumber(tokenInfo.cache)}) | 成本: ${formatCost(tokenInfo.cost)}</div>`;
+        container.appendChild(msg);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function handleSendMessage() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const model = document.getElementById('simModel').value;
+        const s = AppState.currentSession;
+
+        // 如果是新会话，初始化
+        if (!s.id) {
+            s.id = genId();
+            s.model = model;
+            s.startTime = new Date().toISOString();
+        }
+
+        // 计算用户消息Token
+        const userTokens = estimateTokens(text);
+        const cacheHit = Math.random() < 0.3 ? Math.floor(userTokens * 0.4) : 0;
+        const actualInput = userTokens - cacheHit;
+        const userCost = calculateCost(model, actualInput, 0, cacheHit);
+
+        // 更新状态
+        s.totalInputTokens += actualInput;
+        s.totalCacheTokens += cacheHit;
+        s.totalCost += userCost;
+        s.messages.push({ role: 'user', text, tokens: { input: actualInput, output: 0, cache: cacheHit }, cost: userCost });
+
+        addChatMessage('user', text, { input: actualInput, output: 0, cache: cacheHit, cost: userCost });
+
+        // 模拟AI回复
+        setTimeout(() => {
+            const response = simulateResponse(text);
+            const respTokens = estimateTokens(response);
+            const respCost = calculateCost(model, 0, respTokens, 0);
+
+            s.totalOutputTokens += respTokens;
+            s.totalCost += respCost;
+            s.messages.push({ role: 'assistant', text: response, tokens: { input: 0, output: respTokens, cache: 0 }, cost: respCost });
+
+            addChatMessage('assistant', response, { input: 0, output: respTokens, cache: 0, cost: respCost });
+
+            // 更新实时图表数据
+            const rd = AppState.realtimeData;
+            rd.labels.push(getTimeStr());
+            rd.inputTokens.push(actualInput);
+            rd.outputTokens.push(respTokens);
+            rd.cacheTokens.push(cacheHit);
+            rd.costCurve.push(s.totalCost);
+
+            // 限制数据点数量
+            const maxPoints = 50;
+            if (rd.labels.length > maxPoints) {
+                rd.labels.shift();
+                rd.inputTokens.shift();
+                rd.outputTokens.shift();
+                rd.cacheTokens.shift();
+                rd.costCurve.shift();
+            }
+
+            // 更新每日成本
+            updateDailyCost(s.totalCost);
+
+            // 检查预算
+            checkBudget();
+
+            // 刷新UI
+            drawRealtimeChart();
+            drawCostCurveChart();
+            updateStats();
+
+            input.value = '';
+        }, 300 + Math.random() * 500);
+    }
+
+    function updateDailyCost(sessionCost) {
+        const todayStr = getTodayStr();
+        let record = AppState.dailyCosts.find(d => d.date === todayStr);
+        if (!record) {
+            record = { date: todayStr, cost: 0, tokens: 0, sessions: 0 };
+            AppState.dailyCosts.push(record);
+        }
+        // 累加当前会话成本到今日
+        record.cost = AppState.dailyCosts.reduce((sum, d) => sum + d.cost, 0) - (AppState.dailyCosts.length > 1 ? record.cost : 0);
+        // 简化：直接用当前会话总成本
+        record.cost = AppState.currentSession.totalCost;
+        record.tokens = AppState.currentSession.totalInputTokens + AppState.currentSession.totalOutputTokens + AppState.currentSession.totalCacheTokens;
+        saveDailyCosts();
+    }
+
+    function checkBudget() {
+        const todayStr = getTodayStr();
+        const todayCost = AppState.currentSession.totalCost;
+        const daily = AppState.budget.daily;
+
+        if (daily > 0) {
+            const pct = (todayCost / daily) * 100;
+            if (pct >= 100 && !AppState.budgetAlerts.find(a => a.date === todayStr && a.type === 'daily_exceeded')) {
+                AppState.budgetAlerts.push({ date: todayStr, time: getTimeStr(), type: 'daily_exceeded', message: `每日预算已超支！当前: ${formatCost(todayCost)} / ${formatCost(daily)}` });
+                saveAlerts();
+                showToast('预算告警：每日预算已超支！', 'error');
+            } else if (pct >= 80 && !AppState.budgetAlerts.find(a => a.date === todayStr && a.type === 'daily_warning')) {
+                AppState.budgetAlerts.push({ date: todayStr, time: getTimeStr(), type: 'daily_warning', message: `每日预算已使用${pct.toFixed(0)}%` });
+                saveAlerts();
+                showToast(`预算提醒：每日预算已使用${pct.toFixed(0)}%`, 'info');
+            }
+        }
+    }
+
+    function endCurrentSession() {
+        const s = AppState.currentSession;
+        if (s.id && s.messages.length > 0) {
+            AppState.sessions.push({
+                id: s.id,
+                model: s.model,
+                messages: s.messages,
+                totalInputTokens: s.totalInputTokens,
+                totalOutputTokens: s.totalOutputTokens,
+                totalCacheTokens: s.totalCacheTokens,
+                totalCost: s.totalCost,
+                startTime: s.startTime,
+                endTime: new Date().toISOString()
+            });
+            saveSessions();
+            // 更新每日成本
+            const todayStr = getTodayStr();
+            let record = AppState.dailyCosts.find(d => d.date === todayStr);
+            if (!record) {
+                record = { date: todayStr, cost: 0, tokens: 0, sessions: 0 };
+                AppState.dailyCosts.push(record);
+            }
+            record.cost += s.totalCost;
+            record.tokens += s.totalInputTokens + s.totalOutputTokens + s.totalCacheTokens;
+            record.sessions++;
+            saveDailyCosts();
+        }
+        // 重置当前会话
+        AppState.currentSession = {
+            id: null,
+            model: document.getElementById('simModel').value,
+            messages: [],
+            totalInputTokens: 0,
+            totalOutputTokens: 0,
+            totalCacheTokens: 0,
+            totalCost: 0,
+            startTime: null
+        };
+    }
+
+    function clearChat() {
+        endCurrentSession();
+        const container = document.getElementById('chatMessages');
+        container.innerHTML = `<div class="empty-state"><div class="icon">&#128172;</div><p>输入消息开始模拟对话，观察Token实时消耗</p></div>`;
+        updateStats();
+        showToast('对话已清空，会话已保存', 'success');
+    }
+
+    // 快速测试
+    function runQuickTest(type) {
+        const prompts = {
+            simple: '你好，请问今天天气怎么样？',
+            long: '请帮我详细分析以下系统日志中的异常情况：\n[ERROR] 2024-01-15 08:23:45 - Database connection timeout after 30s\n[WARN] 2024-01-15 08:24:12 - Memory usage exceeded 90% threshold\n[ERROR] 2024-01-15 08:25:33 - API rate limit exceeded for external service\n[INFO] 2024-01-15 08:26:01 - Automatic failover initiated\n[ERROR] 2024-01-15 08:27:15 - Secondary database unreachable\n\n请分析根因并给出完整的修复方案。',
+            multi: null // 多轮对话需要特殊处理
+        };
+
+        if (type === 'multi') {
+            const msgs = ['你好，帮我分析一下最近的系统性能问题', '具体来说，响应时间从200ms上升到了800ms', '那有什么好的解决方案吗？', '谢谢，这些方案的成本如何估算？'];
+            let delay = 0;
+            msgs.forEach(msg => {
+                setTimeout(() => {
+                    document.getElementById('chatInput').value = msg;
+                    handleSendMessage();
+                }, delay);
+                delay += 1500;
+            });
+        } else {
+            document.getElementById('chatInput').value = prompts[type];
+            handleSendMessage();
+        }
+    }
+
+    // ============================================
+    // 成本计算器
+    // ============================================
+    function initPricingTable() {
+        const tbody = document.getElementById('pricingTableBody');
+        tbody.innerHTML = '';
+        for (const [key, price] of Object.entries(AppState.pricing)) {
+            const meta = AppState.modelMeta[key] || { name: key };
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${meta.name || key}</strong></td>
+                <td><input type="number" step="0.01" min="0" value="${price.input}" data-model="${key}" data-type="input"></td>
+                <td><input type="number" step="0.01" min="0" value="${price.output}" data-model="${key}" data-type="output"></td>
+                <td><input type="number" step="0.01" min="0" value="${price.cache}" data-model="${key}" data-type="cache"></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        // 初始化计算器模型选择
+        const calcModel = document.getElementById('calcModel');
+        calcModel.innerHTML = '';
+        for (const [key, meta] of Object.entries(AppState.modelMeta)) {
+            calcModel.innerHTML += `<option value="${key}">${meta.name}</option>`;
+        }
+    }
+
+    function savePricingFromTable() {
+        const inputs = document.querySelectorAll('#pricingTableBody input');
+        inputs.forEach(inp => {
+            const model = inp.dataset.model;
+            const type = inp.dataset.type;
+            AppState.pricing[model][type] = parseFloat(inp.value) || 0;
+        });
+        savePricing();
+        showToast('定价配置已保存', 'success');
+    }
+
+    function resetPricing() {
+        AppState.pricing = {
+            'gpt-4o':           { input: 2.50, output: 10.00, cache: 1.25 },
+            'gpt-4o-mini':      { input: 0.15, output: 0.60, cache: 0.075 },
+            'claude-3.5-sonnet': { input: 3.00, output: 15.00, cache: 0.30 },
+            'claude-3-haiku':   { input: 0.25, output: 1.25, cache: 0.08 },
+            'glm-5.1':          { input: 0.50, output: 2.00, cache: 0.10 },
+            'deepseek-v3':      { input: 0.27, output: 1.10, cache: 0.07 },
+            'qwen-max':         { input: 1.60, output: 6.40, cache: 0.40 }
+        };
+        savePricing();
+        initPricingTable();
+        showToast('已恢复默认定价', 'info');
+    }
+
+    function runCalc() {
+        const model = document.getElementById('calcModel').value;
+        const inputTokens = parseInt(document.getElementById('calcInputTokens').value) || 0;
+        const outputTokens = parseInt(document.getElementById('calcOutputTokens').value) || 0;
+        const cacheTokens = parseInt(document.getElementById('calcCacheTokens').value) || 0;
+
+        const pricing = AppState.pricing[model];
+        const inputCost = (inputTokens / 1000000) * pricing.input;
+        const outputCost = (outputTokens / 1000000) * pricing.output;
+        const cacheCost = (cacheTokens / 1000000) * pricing.cache;
+        const totalCost = inputCost + outputCost + cacheCost;
+
+        document.getElementById('calcResultCost').textContent = formatCost(totalCost);
+        document.getElementById('calcResultBreakdown').innerHTML = `
+            输入成本: ${formatCost(inputCost)} (${formatNumber(inputTokens)} tokens x $${pricing.input}/M)<br>
+            输出成本: ${formatCost(outputCost)} (${formatNumber(outputTokens)} tokens x $${pricing.output}/M)<br>
+            缓存成本: ${formatCost(cacheCost)} (${formatNumber(cacheTokens)} tokens x $${pricing.cache}/M)<br>
+            总Token数: ${formatNumber(inputTokens + outputTokens + cacheTokens)}
+        `;
+        document.getElementById('calcResult').style.display = 'block';
+    }
+
+    // ============================================
+    // 会话追踪
+    // ============================================
+    function renderSessionList() {
+        const container = document.getElementById('sessionList');
+        const sessions = AppState.sessions.slice().reverse();
+
+        if (sessions.length === 0) {
+            container.innerHTML = '<div class="empty-state"><div class="icon">&#128203;</div><p>暂无会话记录，开始模拟对话以生成数据</p></div>';
+            return;
+        }
+
+        container.innerHTML = '';
+        sessions.forEach((s, i) => {
+            const meta = AppState.modelMeta[s.model] || { name: s.model };
+            const start = new Date(s.startTime);
+            const dateStr = `${start.getMonth()+1}/${start.getDate()} ${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')}`;
+            const totalTokens = s.totalInputTokens + s.totalOutputTokens + s.totalCacheTokens;
+
+            const item = document.createElement('div');
+            item.className = 'session-item';
+            item.innerHTML = `
+                <div class="session-info">
+                    <h4>${meta.name} - ${s.messages.length}轮对话</h4>
+                    <p>${dateStr} | ${formatNumber(totalTokens)} tokens</p>
+                </div>
+                <div class="session-cost">
+                    <div class="amount">${formatCost(s.totalCost)}</div>
+                    <div class="tokens">入:${formatNumber(s.totalInputTokens)} / 出:${formatNumber(s.totalOutputTokens)}</div>
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    function clearAllSessions() {
+        if (confirm('确定要清空所有会话记录吗？此操作不可撤销。')) {
+            AppState.sessions = [];
+            saveSessions();
+            renderSessionList();
+            updateStats();
+            showToast('所有会话记录已清空', 'success');
+        }
+    }
+
+    // ============================================
+    // 成本预测
+    // ============================================
+    function runPrediction() {
+        const method = document.getElementById('predMethod').value;
+        const daily = AppState.dailyCosts.slice(-14);
+
+        if (daily.length < 2) {
+            showToast('数据不足，至少需要2天的历史数据', 'error');
+            return;
+        }
+
+        const costs = daily.map(d => d.cost);
+        let predHour, predDay, predWeek;
+
+        if (method === 'linear') {
+            // 线性回归
+            const n = costs.length;
+            const xMean = (n - 1) / 2;
+            let num = 0, den = 0;
+            costs.forEach((y, x) => { num += (x - xMean) * (y - xMean); den += (x - xMean) * (x - xMean); });
+            const slope = den !== 0 ? num / den : 0;
+            const yMean = costs.reduce((a, b) => a + b, 0) / n;
+            const intercept = yMean - slope * xMean;
+
+            const avgPerHour = costs[costs.length - 1] / 24;
+            predHour = Math.max(0, avgPerHour * (1 + slope * 0.01));
+            predDay = Math.max(0, intercept + slope * n);
+            predWeek = Math.max(0, predDay * 7);
+        } else if (method === 'average') {
+            // 移动平均
+            const avg = costs.reduce((a, b) => a + b, 0) / costs.length;
+            const recentAvg = costs.slice(-3).reduce((a, b) => a + b, 0) / Math.min(costs.length, 3);
+            predHour = Math.max(0, recentAvg / 24);
+            predDay = Math.max(0, (avg + recentAvg) / 2);
+            predWeek = Math.max(0, predDay * 7);
+        } else {
+            // 指数平滑
+            let smooth = costs[0];
+            const alpha = 0.3;
+            for (let i = 1; i < costs.length; i++) {
+                smooth = alpha * costs[i] + (1 - alpha) * smooth;
+            }
+            predHour = Math.max(0, smooth / 24);
+            predDay = Math.max(0, smooth);
+            predWeek = Math.max(0, smooth * 7);
+        }
+
+        document.getElementById('predNextHour').textContent = formatCost(predHour);
+        document.getElementById('predNextDay').textContent = formatCost(predDay);
+        document.getElementById('predNextWeek').textContent = formatCost(predWeek);
+
+        drawPredictionChart();
+        showToast('预测完成', 'success');
+    }
+
+    // ============================================
+    // 优化建议引擎
+    // ============================================
+    function generateSuggestions() {
+        const container = document.getElementById('suggestionsList');
+        const s = AppState.currentSession;
+        const sessions = AppState.sessions;
+        const suggestions = [];
+
+        if (s.messages.length === 0 && sessions.length === 0) {
+            container.innerHTML = '<div class="empty-state"><div class="icon">&#128161;</div><p>需要至少一次会话数据才能生成优化建议</p></div>';
+            return;
+        }
+
+        const totalInput = s.totalInputTokens || 0;
+        const totalOutput = s.totalOutputTokens || 0;
+        const totalCache = s.totalCacheTokens || 0;
+        const totalTokens = totalInput + totalOutput + totalCache;
+        const totalCost = s.totalCost || 0;
+        const model = s.model || 'gpt-4o';
+        const pricing = AppState.pricing[model];
+        const outputRatio = totalTokens > 0 ? totalOutput / totalTokens : 0;
+        const cacheRatio = totalTokens > 0 ? totalCache / totalTokens : 0;
+
+        // 分析1：模型选择优化
+        if (model === 'gpt-4o' || model === 'claude-3.5-sonnet') {
+            const altModel = model === 'gpt-4o' ? 'gpt-4o-mini' : 'claude-3-haiku';
+            const altPricing = AppState.pricing[altModel];
+            const altCost = calculateCost(altModel, totalInput, totalOutput, totalCache);
+            const saving = totalCost - altCost;
+            if (saving > 0) {
+                suggestions.push({
+                    icon: '&#128176;',
+                    iconClass: 'high',
+                    title: '切换至更经济的模型',
+                    priority: 'high',
+                    priorityLabel: '高优先级',
+                    desc: `当前使用 ${AppState.modelMeta[model].name}，对于当前任务复杂度，可考虑切换至 ${AppState.modelMeta[altModel].name}。两者在多数场景下质量差异有限，但成本可降低约 ${((1 - altCost/totalCost) * 100).toFixed(0)}%。`,
+                    saving: `预计节省: ${formatCost(saving)} (${((1 - altCost/totalCost) * 100).toFixed(0)}%)`
+                });
+            }
+        }
+
+        // 分析2：缓存利用率
+        if (cacheRatio < 0.2 && totalInput > 500) {
+            const potentialCache = Math.floor(totalInput * 0.4);
+            const cacheSaving = calculateCost(model, 0, 0, potentialCache) - calculateCost(model, potentialCache, 0, 0);
+            suggestions.push({
+                icon: '&#128260;',
+                iconClass: 'high',
+                title: '提高Prompt缓存命中率',
+                priority: 'high',
+                priorityLabel: '高优先级',
+                desc: `当前缓存命中率仅 ${(cacheRatio * 100).toFixed(1)}%，远低于推荐的30%+。通过保持系统Prompt前缀一致、使用缓存友好的Prompt结构，可显著降低重复输入Token的成本。`,
+                saving: `预计节省: ${formatCost(Math.abs(cacheSaving))}/轮`
+            });
+        }
+
+        // 分析3：输出Token过多
+        if (outputRatio > 0.6) {
+            suggestions.push({
+                icon: '&#9999;',
+                iconClass: 'medium',
+                title: '精简输出长度',
+                priority: 'medium',
+                priorityLabel: '中优先级',
+                desc: `输出Token占比 ${(outputRatio * 100).toFixed(1)}%，输出成本通常是输入的3-5倍。建议在Prompt中明确指定输出格式和长度限制，如"用不超过200字回答"或使用JSON格式约束输出。`,
+                saving: `预计节省: 20-40% 输出成本`
+            });
+        }
+
+        // 分析4：DeepSeek/Qwen替代方案
+        if (model === 'gpt-4o' || model === 'claude-3.5-sonnet') {
+            const dsCost = calculateCost('deepseek-v3', totalInput, totalOutput, totalCache);
+            const qwCost = calculateCost('qwen-max', totalInput, totalOutput, totalCache);
+            const bestAlt = Math.min(dsCost, qwCost);
+            const bestName = dsCost < qwCost ? 'DeepSeek-V3' : 'Qwen-Max';
+            if (bestAlt < totalCost * 0.7) {
+                suggestions.push({
+                    icon: '&#127758;',
+                    iconClass: 'medium',
+                    title: `考虑使用${bestName}`,
+                    priority: 'medium',
+                    priorityLabel: '中优先级',
+                    desc: `${bestName}在中文场景下表现优秀，且成本仅为当前模型的 ${((bestAlt/totalCost) * 100).toFixed(0)}%。对于非核心业务场景，可优先考虑国产模型以大幅降低成本。`,
+                    saving: `预计节省: ${formatCost(totalCost - bestAlt)} (${((1 - bestAlt/totalCost) * 100).toFixed(0)}%)`
+                });
+            }
+        }
+
+        // 分析5：Prompt优化
+        if (totalInput > 2000) {
+            suggestions.push({
+                icon: '&#128221;',
+                iconClass: 'low',
+                title: '优化Prompt长度',
+                priority: 'low',
+                priorityLabel: '低优先级',
+                desc: `平均每轮输入 ${formatNumber(Math.floor(totalInput / Math.max(s.messages.length, 1)))} tokens。建议精简系统指令、移除冗余示例、使用缩写和符号替代长描述。每减少1000个输入Token可节省约 ${formatCost(calculateCost(model, 1000, 0, 0))}。`,
+                saving: `每1000 tokens节省: ${formatCost(calculateCost(model, 1000, 0, 0))}`
+            });
+        }
+
+        // 分析6：批量处理
+        if (s.messages.length > 5) {
+            suggestions.push({
+                icon: '&#128230;',
+                iconClass: 'low',
+                title: '合并相似请求',
+                priority: 'low',
+                priorityLabel: '低优先级',
+                desc: `当前会话有 ${s.messages.length} 轮对话。部分连续问题可以合并为一次请求，减少API调用次数和系统Prompt的重复传输。例如将多个简单问题组合为一个批量查询。`,
+                saving: `预计节省: 15-25% 总成本`
+            });
+        }
+
+        // 分析7：预算相关
+        if (AppState.budget.daily > 0) {
+            const todayCost = s.totalCost;
+            const pct = (todayCost / AppState.budget.daily) * 100;
+            if (pct > 50) {
+                suggestions.push({
+                    icon: '&#128181;',
+                    iconClass: pct > 80 ? 'high' : 'medium',
+                    title: '预算消耗过快',
+                    priority: pct > 80 ? 'high' : 'medium',
+                    priorityLabel: pct > 80 ? '高优先级' : '中优先级',
+                    desc: `今日预算已使用 ${pct.toFixed(0)}%（${formatCost(todayCost)} / ${formatCost(AppState.budget.daily)}）。${pct > 80 ? '建议立即采取成本控制措施，如切换至低成本模型或减少非必要调用。' : '建议关注后续使用量，避免超支。'}`,
+                    saving: pct > 80 ? '紧急：建议立即优化' : '建议监控使用趋势'
+                });
+            }
+        }
+
+        // 渲染建议
+        if (suggestions.length === 0) {
+            container.innerHTML = '<div class="empty-state"><div class="icon">&#9989;</div><p>当前使用模式良好，暂无优化建议</p></div>';
+            return;
+        }
+
+        container.innerHTML = '';
+        suggestions.forEach(sug => {
+            const card = document.createElement('div');
+            card.className = 'suggestion-card';
+            card.innerHTML = `
+                <div class="suggestion-header">
+                    <div class="suggestion-icon ${sug.iconClass}">${sug.icon}</div>
+                    <div>
+                        <div class="suggestion-title">${sug.title}</div>
+                        <span class="suggestion-priority priority-${sug.priority}">${sug.priorityLabel}</span>
+                    </div>
+                </div>
+                <div class="suggestion-desc">${sug.desc}</div>
+                <div class="suggestion-saving">&#128176; ${sug.saving}</div>
+            `;
+            container.appendChild(card);
+        });
+
+        drawTokenDistChart();
+    }
+
+    // ============================================
+    // 模型对比
+    // ============================================
+    function runModelCompare() {
+        const prompt = document.getElementById('comparePrompt').value.trim();
+        if (!prompt) {
+            showToast('请输入测试Prompt', 'error');
+            return;
+        }
+
+        const inputTokens = estimateTokens(prompt);
+        const estimatedOutputTokens = Math.floor(inputTokens * (1.5 + Math.random() * 1.5));
+        const cacheTokens = Math.floor(inputTokens * 0.2);
+
+        const grid = document.getElementById('modelCompareGrid');
+        grid.innerHTML = '';
+
+        const results = [];
+
+        for (const [key, meta] of Object.entries(AppState.modelMeta)) {
+            const cost = calculateCost(key, inputTokens, estimatedOutputTokens, cacheTokens);
+            results.push({ key, ...meta, cost, inputTokens, outputTokens: estimatedOutputTokens, cacheTokens });
+
+            const card = document.createElement('div');
+            card.className = 'model-card';
+            card.dataset.model = meta.name;
+            card.dataset.cost = cost;
+            card.innerHTML = `
+                <div class="model-name">${meta.name}</div>
+                <div class="model-price">${formatCost(cost)}</div>
+                <div class="model-price-unit">单次调用成本</div>
+                <div class="model-metrics">
+                    <div><span>提供商</span><span>${meta.provider}</span></div>
+                    <div><span>速度评分</span><span>${meta.speed}/100</span></div>
+                    <div><span>质量评分</span><span>${meta.quality}/100</span></div>
+                    <div><span>上下文窗口</span><span>${meta.context}</span></div>
+                    <div><span>输入价格</span><span>$${AppState.pricing[key].input}/M</span></div>
+                    <div><span>输出价格</span><span>$${AppState.pricing[key].output}/M</span></div>
+                </div>
+            `;
+            grid.appendChild(card);
+        }
+
+        // 绘制对比图
+        drawModelCompareChart();
+        showToast('模型对比分析完成', 'success');
+    }
+
+    // ============================================
+    // 预算管理
+    // ============================================
+    function saveBudgetSettings() {
+        AppState.budget.daily = parseFloat(document.getElementById('dailyBudget').value) || 0;
+        AppState.budget.monthly = parseFloat(document.getElementById('monthlyBudget').value) || 0;
+        saveBudget();
+        updateBudgetDisplay();
+        showToast('预算设置已保存', 'success');
+    }
+
+    function updateBudgetDisplay() {
+        const todayStr = getTodayStr();
+        const todayRecord = AppState.dailyCosts.find(d => d.date === todayStr);
+        const todayCost = todayRecord ? todayRecord.cost : 0;
+        const s = AppState.currentSession;
+        const totalToday = todayCost + s.totalCost;
+
+        // 每日预算
+        const dailyPct = AppState.budget.daily > 0 ? Math.min((totalToday / AppState.budget.daily) * 100, 100) : 0;
+        const dailyDisplay = document.getElementById('dailyBudgetDisplay');
+        dailyDisplay.textContent = `${formatCost(totalToday)} / ${formatCost(AppState.budget.daily)}`;
+        dailyDisplay.className = 'budget-amount ' + (dailyPct >= 100 ? 'over' : dailyPct >= 80 ? 'warning' : 'ok');
+        const dailyBar = document.getElementById('dailyBudgetBar');
+        dailyBar.style.width = dailyPct + '%';
+        dailyBar.className = 'budget-bar-fill' + (dailyPct >= 80 ? ' danger' : dailyPct >= 50 ? ' warning' : '');
+
+        // 每月预算
+        const monthCost = AppState.dailyCosts.reduce((sum, d) => sum + d.cost, 0) + s.totalCost;
+        const monthlyPct = AppState.budget.monthly > 0 ? Math.min((monthCost / AppState.budget.monthly) * 100, 100) : 0;
+        const monthlyDisplay = document.getElementById('monthlyBudgetDisplay');
+        monthlyDisplay.textContent = `${formatCost(monthCost)} / ${formatCost(AppState.budget.monthly)}`;
+        monthlyDisplay.className = 'budget-amount ' + (monthlyPct >= 100 ? 'over' : monthlyPct >= 80 ? 'warning' : 'ok');
+        const monthlyBar = document.getElementById('monthlyBudgetBar');
+        monthlyBar.style.width = monthlyPct + '%';
+        monthlyBar.className = 'budget-bar-fill' + (monthlyPct >= 80 ? ' danger' : monthlyPct >= 50 ? ' warning' : '');
+
+        // 告警记录
+        const alertContainer = document.getElementById('budgetAlerts');
+        if (AppState.budgetAlerts.length === 0) {
+            alertContainer.innerHTML = '<div class="empty-state"><div class="icon">&#128203;</div><p>暂无告警记录</p></div>';
+        } else {
+            alertContainer.innerHTML = '';
+            AppState.budgetAlerts.slice().reverse().forEach(alert => {
+                const div = document.createElement('div');
+                div.className = 'session-item';
+                div.innerHTML = `
+                    <div class="session-info">
+                        <h4>${alert.type === 'daily_exceeded' ? '预算超支' : '预算警告'}</h4>
+                        <p>${alert.date} ${alert.time}</p>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-secondary);">${alert.message}</div>
+                `;
+                alertContainer.appendChild(div);
+            });
+        }
+    }
+
+    // ============================================
+    // 数据导出
+    // ============================================
+    function exportData() {
+        const type = document.getElementById('exportType').value;
+        const format = document.getElementById('exportFormat').value;
+
+        let data;
+        let filename;
+
+        if (type === 'sessions') {
+            data = AppState.sessions;
+            filename = `agentcostlens_sessions_${getTodayStr()}`;
+        } else if (type === 'daily') {
+            data = AppState.dailyCosts;
+            filename = `agentcostlens_daily_${getTodayStr()}`;
+        } else {
+            data = {
+                sessions: AppState.sessions,
+                dailyCosts: AppState.dailyCosts,
+                pricing: AppState.pricing,
+                budget: AppState.budget,
+                alerts: AppState.budgetAlerts
+            };
+            filename = `agentcostlens_all_${getTodayStr()}`;
+        }
+
+        let content, mimeType, ext;
+        if (format === 'json') {
+            content = JSON.stringify(data, null, 2);
+            mimeType = 'application/json';
+            ext = 'json';
+        } else {
+            // CSV
+            if (type === 'sessions') {
+                content = '会话ID,模型,消息数,输入Token,输出Token,缓存Token,总Token,总成本,开始时间,结束时间\n';
+                data.forEach(s => {
+                    content += `${s.id},${s.model},${s.messages.length},${s.totalInputTokens},${s.totalOutputTokens},${s.totalCacheTokens},${s.totalInputTokens + s.totalOutputTokens + s.totalCacheTokens},${s.totalCost.toFixed(6)},${s.startTime},${s.endTime}\n`;
+                });
+            } else if (type === 'daily') {
+                content = '日期,成本,Token数,会话数\n';
+                data.forEach(d => {
+                    content += `${d.date},${d.cost.toFixed(6)},${d.tokens},${d.sessions || 0}\n`;
+                });
+            } else {
+                content = '类型,数据\n';
+                content += `sessions,${data.sessions.length}条记录\n`;
+                content += `dailyCosts,${data.dailyCosts.length}条记录\n`;
+                content += `dailyBudget,${data.budget.daily}\n`;
+                content += `monthlyBudget,${data.budget.monthly}\n`;
+            }
+            mimeType = 'text/csv';
+            ext = 'csv';
+        }
+
+        // 下载文件
+        const blob = new Blob(['\uFEFF' + content], { type: mimeType + ';charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${filename}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        showToast(`数据已导出为 ${ext.toUpperCase()} 格式`, 'success');
+    }
+
+    function previewExport() {
+        const type = document.getElementById('exportType').value;
+        const container = document.getElementById('exportPreview');
+
+        let data;
+        if (type === 'sessions') {
+            data = AppState.sessions.slice(-5);
+        } else if (type === 'daily') {
+            data = AppState.dailyCosts.slice(-7);
+        } else {
+            data = AppState.sessions.slice(-3);
+        }
+
+        if (!data || data.length === 0) {
+            container.innerHTML = '<div class="empty-state"><div class="icon">&#128065;</div><p>暂无数据可预览</p></div>';
+            return;
+        }
+
+        if (type === 'sessions') {
+            let html = '<table class="data-table"><thead><tr><th>模型</th><th>轮数</th><th>总Token</th><th>成本</th></tr></thead><tbody>';
+            data.forEach(s => {
+                html += `<tr><td>${AppState.modelMeta[s.model]?.name || s.model}</td><td>${s.messages.length}</td><td>${formatNumber(s.totalInputTokens + s.totalOutputTokens + s.totalCacheTokens)}</td><td class="cost">${formatCost(s.totalCost)}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } else if (type === 'daily') {
+            let html = '<table class="data-table"><thead><tr><th>日期</th><th>成本</th><th>Token数</th></tr></thead><tbody>';
+            data.forEach(d => {
+                html += `<tr><td>${d.date}</td><td class="cost">${formatCost(d.cost)}</td><td>${formatNumber(d.tokens)}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<pre style="font-size:12px;overflow:auto;max-height:350px;background:var(--bg-input);padding:12px;border-radius:8px;">' + JSON.stringify(data, null, 2) + '</pre>';
+        }
+    }
+
+    // ============================================
+    // 背景粒子动画
+    // ============================================
+    function initBgParticles() {
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animId;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // 创建粒子
+        for (let i = 0; i < 50; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: (Math.random() - 0.5) * 0.5,
+                r: Math.random() * 2 + 1,
+                alpha: Math.random() * 0.5 + 0.1
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(67, 97, 238, ${p.alpha})`;
+                ctx.fill();
+            });
+
+            // 连线
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 150) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(67, 97, 238, ${0.1 * (1 - dist / 150)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            animId = requestAnimationFrame(animate);
+        }
+
+        // 检查用户是否偏好减少动画
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            animate();
+        }
+    }
+
+    // ============================================
+    // 事件绑定
+    // ============================================
+    function bindEvents() {
+        // 主题切换
+        document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+        // 对话模拟
+        document.getElementById('chatSendBtn').addEventListener('click', handleSendMessage);
+        document.getElementById('chatInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+        document.getElementById('simClear').addEventListener('click', clearChat);
+        document.getElementById('simQuick1').addEventListener('click', () => runQuickTest('simple'));
+        document.getElementById('simQuick2').addEventListener('click', () => runQuickTest('long'));
+        document.getElementById('simQuick3').addEventListener('click', () => runQuickTest('multi'));
+
+        // 模型切换时结束当前会话
+        document.getElementById('simModel').addEventListener('change', () => {
+            if (AppState.currentSession.messages.length > 0) {
+                endCurrentSession();
+                const container = document.getElementById('chatMessages');
+                container.innerHTML = '<div class="empty-state"><div class="icon">&#128172;</div><p>模型已切换，新会话已开始</p></div>';
+                updateStats();
+            }
+        });
+
+        // 成本计算器
+        document.getElementById('savePricingBtn').addEventListener('click', savePricingFromTable);
+        document.getElementById('resetPricingBtn').addEventListener('click', resetPricing);
+        document.getElementById('calcBtn').addEventListener('click', runCalc);
+
+        // 会话管理
+        document.getElementById('clearSessionsBtn').addEventListener('click', clearAllSessions);
+
+        // 预测
+        document.getElementById('runPredBtn').addEventListener('click', runPrediction);
+
+        // 优化建议
+        document.getElementById('genSugBtn').addEventListener('click', generateSuggestions);
+
+        // 模型对比
+        document.getElementById('runCompareBtn').addEventListener('click', runModelCompare);
+
+        // 预算
+        document.getElementById('saveBudgetBtn').addEventListener('click', saveBudgetSettings);
+
+        // 导出
+        document.getElementById('exportBtn').addEventListener('click', exportData);
+        document.getElementById('exportPreviewBtn').addEventListener('click', previewExport);
+
+        // 窗口大小变化时重绘图表
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => redrawAllCharts(), 200);
+        });
+    }
+
+    // ============================================
+    // 初始化应用
+    // ============================================
+    function initApp() {
+        // 加载持久化数据
+        loadAllData();
+
+        // 初始化主题
+        initTheme();
+
+        // 初始化选项卡
+        initTabs();
+
+        // 初始化定价表
+        initPricingTable();
+
+        // 初始化预算表单
+        document.getElementById('dailyBudget').value = AppState.budget.daily;
+        document.getElementById('monthlyBudget').value = AppState.budget.monthly;
+
+        // 绑定事件
+        bindEvents();
+
+        // 初始化背景粒子
+        initBgParticles();
+
+        // 初始化图表
+        drawRealtimeChart();
+        drawCostCurveChart();
+
+        // 更新统计
+        updateStats();
+        updateBudgetDisplay();
+
+        // 如果有历史数据，生成示例每日数据（用于演示预测功能）
+        if (AppState.dailyCosts.length < 3) {
+            generateSampleDailyData();
+        }
+    }
+
+    /**
+     * 生成示例每日数据（用于演示）
+     */
+    function generateSampleDailyData() {
+        const baseCosts = [3.2, 4.1, 2.8, 5.5, 3.9, 4.7, 6.2, 3.5, 4.0, 5.1, 3.8, 4.5, 2.9, 5.8];
+        const today = new Date();
+        baseCosts.forEach((cost, i) => {
+            const d = new Date(today);
+            d.setDate(d.getDate() - (baseCosts.length - i));
+            const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            if (!AppState.dailyCosts.find(dc => dc.date === dateStr)) {
+                AppState.dailyCosts.push({
+                    date: dateStr,
+                    cost: cost + (Math.random() - 0.5) * 1,
+                    tokens: Math.floor(cost * 150000 + Math.random() * 50000),
+                    sessions: Math.floor(Math.random() * 10 + 3)
+                });
+            }
+        });
+        saveDailyCosts();
+    }
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', initApp);
+
+    // 页面关闭前保存当前会话
+    window.addEventListener('beforeunload', () => {
+        if (AppState.currentSession.messages.length > 0) {
+            endCurrentSession();
+        }
+    });
+    </script>
+</body>
+</html>
